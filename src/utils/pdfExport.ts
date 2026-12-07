@@ -71,8 +71,19 @@ export async function generateEmployeesPDF(
   const margin = 15;
   const contentWidth = pageWidth - margin * 2;
 
-  // Fetch company logo once via getFileBase64
-  const logoImg = await fetchSafeImageForPDF(COMPANY_LOGO_URL);
+  // Prefer local /logo.png in public/, fallback to Drive logo via getFileBase64
+  let logoImg: {url: string; width: number; height: number} | null = null;
+  try {
+    const resp = await fetch('/logo.png');
+    if (resp.ok && resp.headers.get('content-type')?.startsWith('image/')) {
+      logoImg = await rasterizeToJpegDataUrl('/logo.png');
+    }
+  } catch {
+    // ignore and fall back
+  }
+  if (!logoImg) {
+    logoImg = await fetchSafeImageForPDF(COMPANY_LOGO_URL);
+  }
   const printedAt = new Date().toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'long',

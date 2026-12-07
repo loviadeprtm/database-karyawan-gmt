@@ -14,7 +14,7 @@ interface CompanyLogoProps {
 }
 
 export const CompanyLogo: React.FC<CompanyLogoProps> = ({className = 'h-9 w-9'}) => {
-  const [stage, setStage] = useState<'primary' | 'fallback' | 'svg'>('primary');
+  const [stage, setStage] = useState<'local' | 'primary' | 'fallback' | 'svg'>('local');
 
   if (stage === 'svg') {
     return (
@@ -27,12 +27,23 @@ export const CompanyLogo: React.FC<CompanyLogoProps> = ({className = 'h-9 w-9'})
     );
   }
 
+  const src =
+    stage === 'local'
+      ? '/logo.png'
+      : stage === 'primary'
+        ? COMPANY_LOGO_URL
+        : COMPANY_LOGO_FALLBACK;
+
   return (
     <img
-      src={stage === 'primary' ? COMPANY_LOGO_URL : COMPANY_LOGO_FALLBACK}
+      src={src}
       alt="Logo PT Ganda Mady Indotama"
       referrerPolicy="no-referrer"
-      onError={() => setStage((prev) => (prev === 'primary' ? 'fallback' : 'svg'))}
+      onError={() =>
+        setStage((prev) =>
+          prev === 'local' ? 'primary' : prev === 'primary' ? 'fallback' : 'svg',
+        )
+      }
       className={`${className} object-contain rounded-lg bg-white shrink-0`}
     />
   );

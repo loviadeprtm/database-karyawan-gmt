@@ -623,7 +623,8 @@ export default function App() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="flex items-center gap-2 min-w-0 text-sm">
+              <div className="flex items-center gap-2.5 min-w-0 text-sm">
+                <CompanyLogo className="h-7 w-7 lg:hidden" />
                 <span className="font-semibold text-slate-900 whitespace-nowrap truncate">
                   PT Ganda Mady Indotama
                 </span>
