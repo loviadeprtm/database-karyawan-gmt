@@ -73,8 +73,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({onLoginSuccess}) => {
               </div>
 
               <p className="mt-6 text-sm text-slate-300 leading-relaxed">
-                Sistem terpusat pengelolaan data induk karyawan, pemantauan masa berlaku kontrak,
-                arsip dokumen digital, serta integrasi pelaporan pajak payroll.
+                
               </p>
             </div>
 
@@ -82,10 +81,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({onLoginSuccess}) => {
               <div className="flex items-center justify-between">
                 <span>Organisasi</span>
                 <span className="text-slate-200 font-medium">PT Ganda Mady Indotama</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Akses Peran</span>
-                <span className="text-slate-200 font-medium">Super Admin · Admin · Supervisor</span>
               </div>
             </div>
           </div>
@@ -96,7 +91,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({onLoginSuccess}) => {
                 Masuk ke Konsol
               </h2>
               <p className="mt-1.5 text-sm text-slate-500">
-                Gunakan kredensial akun perusahaan yang terdaftar untuk mengakses database.
+                Gunakan akun perusahaan yang terdaftar untuk mengakses database.
               </p>
 
               {error && (

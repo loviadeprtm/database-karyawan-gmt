@@ -378,9 +378,9 @@ export default function App() {
     }
   };
 
-  const handleExportMasterExcel = () => {
+  const handleExportMasterExcelAll = () => {
     if (filteredEmployees.length === 0) {
-      showToast('error', 'Tidak ada data yang tampil untuk diekspor.');
+      showToast('error', 'Tidak ada data di tabel untuk diekspor.');
       return;
     }
     try {
@@ -388,6 +388,29 @@ export default function App() {
       showToast(
         'success',
         `Master Excel berhasil diunduh (${filteredEmployees.length} baris, 25 kolom).`,
+      );
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Gagal mengekspor Master Excel.',
+      );
+    }
+  };
+
+  const handleExportMasterExcelSelected = () => {
+    const selectedList = employees.filter((e) => selectedRowNums.has(e.rowNum));
+    if (selectedList.length === 0) {
+      showToast(
+        'error',
+        'Centang minimal 1 karyawan di tabel terlebih dahulu untuk mengekspor data yang diseleksi.',
+      );
+      return;
+    }
+    try {
+      exportMasterExcel(selectedList);
+      showToast(
+        'success',
+        `Master Excel terseleksi berhasil diunduh (${selectedList.length} baris, 25 kolom).`,
       );
     } catch (err) {
       showToast(
@@ -486,22 +509,6 @@ export default function App() {
           <p className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wide text-slate-400">
             Laporan & Ekspor
           </p>
-          <button
-            type="button"
-            disabled={Boolean(pdfProgress)}
-            onClick={() => {
-              setMobileDrawerOpen(false);
-              handleDownloadPDF();
-            }}
-            className="w-full min-h-[40px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            <Printer className="h-4 w-4 text-slate-400 shrink-0" />
-            <span className="truncate">
-              {selectedRowNums.size > 0
-                ? `Download PDF (${selectedRowNums.size})`
-                : 'Download PDF'}
-            </span>
-          </button>
 
           {canPayrollTax && (
             <button
@@ -521,8 +528,9 @@ export default function App() {
             type="button"
             onClick={() => {
               setMobileDrawerOpen(false);
-              handleExportMasterExcel();
+              handleExportMasterExcelAll();
             }}
+            title="Export seluruh karyawan yang berada di tabel"
             className="w-full min-h-[40px] flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition-colors cursor-pointer"
           >
             <FileDown className="h-4 w-4 text-slate-400 shrink-0" />
@@ -712,11 +720,16 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={handleExportMasterExcel}
+                onClick={handleExportMasterExcelSelected}
+                title="Export hanya data karyawan yang dicentang"
                 className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
               >
                 <FileDown className="h-3.5 w-3.5 text-slate-600" />
-                <span>Export Master Excel</span>
+                <span>
+                  {selectedRowNums.size > 0
+                    ? `Export Master Excel (${selectedRowNums.size})`
+                    : 'Export Master Excel'}
+                </span>
               </button>
 
               {isSuperAdmin && (
@@ -911,6 +924,17 @@ export default function App() {
         role={session.role}
         onClose={() => setActivityModalOpen(false)}
       />
+
+      {/* PDF Progress Indicator */}
+      {pdfProgress && (
+        <div
+          role="status"
+          className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-800 shadow-lg"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-teal-700 shrink-0" />
+          <span>{pdfProgress}</span>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toast && (
