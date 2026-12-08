@@ -9,7 +9,7 @@ import type {
 } from '../types/employee';
 
 export const API_URL =
-  'https://script.google.com/macros/s/AKfycbzkJlmWP10Jsnm9cFJFM79xUPEajhJrSb2pKomRZ1QDNe8T8p4kUQHUuiWPDVifo9WT/exec';
+  'https://script.google.com/macros/s/AKfycbyI15h679DAC16UJ2dqOlgJC3bq45-ffCCwVTccCzD7TqAosO-3mRnco3O2sXoGS_8r/exec';
 
 interface ApiResponse<T = unknown> {
   success: boolean;

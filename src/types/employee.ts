@@ -145,7 +145,13 @@ export const MASTER_EXCEL_COLUMNS: {key: keyof Karyawan; label: string}[] = [
   {key: 'Url_Ijazah', label: 'Url_Ijazah'},
 ];
 
-export const BPJS_OPTIONS = ['non aktif', 'aktif', '5 persen', '6 persern'] as const;
+export const BPJS_OPTIONS = [
+  'non aktif',
+  'aktif',
+  '5 persen',
+  '6 persern',
+  'Ikut Pemerintah',
+] as const;
 export const KETERANGAN_OPTIONS = ['Aktif', 'Resign'] as const;
 export const GENDER_OPTIONS = ['Laki-laki', 'Perempuan'] as const;
 export const EDUCATION_OPTIONS = ['SD', 'SMP', 'SMA/SMK', 'D1', 'D2', 'D3', 'D4/S1', 'S2', 'S3'] as const;
