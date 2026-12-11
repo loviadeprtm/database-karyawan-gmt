@@ -5,6 +5,7 @@ import type {
   EmployeeTaxMap,
   Karyawan,
   KaryawanFormData,
+  MutasiLog,
   UserRole,
 } from '../types/employee';
 
@@ -93,11 +94,15 @@ function normalizeKaryawanRow(raw: Record<string, unknown>, idx: number): Karyaw
     BPJS: str(raw.BPJS),
     Keterangan: str(raw.Keterangan),
     Tanggal_Resign: str(raw.Tanggal_Resign),
+    Alasan_Resign: str(raw.Alasan_Resign),
     Url_Foto: str(raw.Url_Foto),
     Url_CV: str(raw.Url_CV),
     Url_KTP: str(raw.Url_KTP),
     Url_KK: str(raw.Url_KK),
     Url_Ijazah: str(raw.Url_Ijazah),
+    Url_BPJS_TK: str(raw.Url_BPJS_TK),
+    Url_BPJS_Kesehatan: str(raw.Url_BPJS_Kesehatan),
+    Url_Doc_Resign: str(raw.Url_Doc_Resign),
   };
 }
 
@@ -146,8 +151,12 @@ export const api = {
     return res.data || {};
   },
 
-  async createKaryawan(formData: KaryawanFormData, username: string): Promise<string> {
-    const res = await postApi<ApiResponse>('createKaryawan', {formData, username});
+  async createKaryawan(
+    formData: KaryawanFormData,
+    username: string,
+    role: UserRole,
+  ): Promise<string> {
+    const res = await postApi<ApiResponse>('createKaryawan', {formData, username, role});
     if (!res.success) {
       throw new Error(res.message || 'Gagal menyimpan karyawan baru.');
     }
@@ -158,8 +167,14 @@ export const api = {
     rowNum: number,
     formData: KaryawanFormData,
     username: string,
+    role: UserRole,
   ): Promise<string> {
-    const res = await postApi<ApiResponse>('updateKaryawan', {rowNum, formData, username});
+    const res = await postApi<ApiResponse>('updateKaryawan', {
+      rowNum,
+      formData,
+      username,
+      role,
+    });
     if (!res.success) {
       throw new Error(res.message || 'Gagal memperbarui data karyawan.');
     }
@@ -205,5 +220,39 @@ export const api = {
       throw new Error(res.message || 'Gagal memuat log aktivitas.');
     }
     return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async getMutasiLogs(
+    role: UserRole,
+    supervisorAccess: string,
+    nip = '',
+  ): Promise<MutasiLog[]> {
+    const res = await postApi<ApiResponse<Record<string, unknown>[]>>('getMutasiLogs', {
+      role,
+      supervisorAccess,
+      nip,
+    });
+    if (!res.success) {
+      throw new Error(res.message || 'Gagal memuat riwayat mutasi karyawan.');
+    }
+    const rows = Array.isArray(res.data) ? res.data : [];
+    const str = (val: unknown) => (val === null || val === undefined ? '' : String(val));
+    return rows.map((raw) => ({
+      timestamp: str(raw.timestamp),
+      NIP: str(raw.NIP),
+      Nama: str(raw.Nama),
+      Jenis_Aktivitas: str(raw.Jenis_Aktivitas) || 'MUTASI',
+      Tanggal_Efektif: str(raw.Tanggal_Efektif),
+      Keterangan_Detail: str(raw.Keterangan_Detail),
+      Lokasi_Lama: str(raw.Lokasi_Lama),
+      Lokasi_Baru: str(raw.Lokasi_Baru),
+      CostCenter_Lama: str(raw.CostCenter_Lama),
+      CostCenter_Baru: str(raw.CostCenter_Baru),
+      Jabatan_Lama: str(raw.Jabatan_Lama),
+      Jabatan_Baru: str(raw.Jabatan_Baru),
+      Supervisor_Lama: str(raw.Supervisor_Lama),
+      Supervisor_Baru: str(raw.Supervisor_Baru),
+      Diubah_Oleh: str(raw.Diubah_Oleh),
+    }));
   },
 };

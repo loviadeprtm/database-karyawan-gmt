@@ -1,6 +1,9 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
+  ArrowRightLeft,
+  Calendar,
   CheckCircle2,
   Clock,
   Download,
@@ -10,15 +13,20 @@ import {
   Maximize2,
   Pencil,
   Printer,
+  UserCheck,
+  UserMinus,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {api} from '../services/api';
-import type {Karyawan, UserRole} from '../types/employee';
+import type {Karyawan, MutasiLog, UserRole} from '../types/employee';
 import {
   downloadBase64File,
   formatDateDisplay,
   getContractStatus,
   getDriveImageUrls,
+  getMutasiActivityMeta,
+  getMutasiChanges,
   normalizeBase64DataUrl,
 } from '../utils/helpers';
 import {EmployeeAvatar} from './CommonUI';
@@ -26,6 +34,7 @@ import {EmployeeAvatar} from './CommonUI';
 interface EmployeeDetailModalProps {
   employee: Karyawan | null;
   role: UserRole;
+  supervisorAccess: string;
   onClose: () => void;
   onEdit: (employee: Karyawan) => void;
   onDownloadPDF: (employee: Karyawan) => void;
@@ -34,6 +43,7 @@ interface EmployeeDetailModalProps {
 export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   employee,
   role,
+  supervisorAccess,
   onClose,
   onEdit,
   onDownloadPDF,
@@ -42,6 +52,37 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [photoBase64Url, setPhotoBase64Url] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState('');
+  const [mutasiLogs, setMutasiLogs] = useState<MutasiLog[]>([]);
+  const [loadingMutasi, setLoadingMutasi] = useState(false);
+  const [mutasiError, setMutasiError] = useState('');
+
+  useEffect(() => {
+    if (!employee) return;
+    let active = true;
+    setMutasiLogs([]);
+    setMutasiError('');
+    setLoadingMutasi(true);
+
+    api
+      .getMutasiLogs(role, supervisorAccess, employee.NIP)
+      .then((logs) => {
+        if (!active) return;
+        setMutasiLogs(logs);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setMutasiError(
+          err instanceof Error ? err.message : 'Gagal memuat riwayat mutasi karyawan.',
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingMutasi(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [employee, role, supervisorAccess]);
 
   if (!employee) return null;
 
@@ -119,6 +160,24 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
       label: 'Ijazah Terakhir',
       url: employee.Url_Ijazah,
       defaultName: `Ijazah_${employee.NIP}_${employee.Nama}.pdf`,
+    },
+    {
+      key: 'bpjs_tk',
+      label: 'Kartu BPJS Ketenagakerjaan',
+      url: employee.Url_BPJS_TK,
+      defaultName: `BPJS_TK_${employee.NIP}_${employee.Nama}.pdf`,
+    },
+    {
+      key: 'bpjs_kes',
+      label: 'Kartu BPJS Kesehatan',
+      url: employee.Url_BPJS_Kesehatan,
+      defaultName: `BPJS_Kesehatan_${employee.NIP}_${employee.Nama}.pdf`,
+    },
+    {
+      key: 'doc_resign',
+      label: 'Dokumen Pendukung Resign',
+      url: employee.Url_Doc_Resign,
+      defaultName: `Dokumen_Resign_${employee.NIP}_${employee.Nama}.pdf`,
     },
   ];
 
@@ -361,6 +420,14 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                     {formatDateDisplay(employee.Tanggal_Resign)}
                   </dd>
                 </div>
+                {employee.Alasan_Resign && (
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <dt className="text-xs font-medium text-slate-500">Alasan Resign</dt>
+                    <dd className="mt-0.5 inline-block rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800">
+                      {employee.Alasan_Resign}
+                    </dd>
+                  </div>
+                )}
               </dl>
             </section>
 
@@ -406,8 +473,8 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                             rel="noopener noreferrer"
                             className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           >
+                            <span>Buka Berkas</span>
                             <ExternalLink className="h-3.5 w-3.5" />
-                            <span>Buka</span>
                           </a>
                           <button
                             type="button"
@@ -429,6 +496,134 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            </section>
+
+            {/* Section 4: Riwayat Perpindahan & Status */}
+            <section>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  04. Riwayat Perpindahan & Status
+                </h3>
+                {!loadingMutasi && mutasiLogs.length > 0 && (
+                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                    {mutasiLogs.length} catatan
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-3">
+                {loadingMutasi ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-5 text-xs text-slate-600">
+                    <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+                    <span>Memuat riwayat perpindahan & status karyawan...</span>
+                  </div>
+                ) : mutasiError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                    {mutasiError}
+                  </div>
+                ) : mutasiLogs.length === 0 ? (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-5 text-xs text-slate-500 text-center">
+                    Belum ada riwayat perpindahan atau perubahan status tercatat untuk karyawan ini.
+                  </div>
+                ) : (
+                  <ol className="relative border-l border-slate-200 ml-2.5 space-y-4 pl-5">
+                    {mutasiLogs.map((log, idx) => {
+                      const meta = getMutasiActivityMeta(log.Jenis_Aktivitas);
+                      const changes = getMutasiChanges(log);
+                      const hasEfektif = Boolean(
+                        log.Tanggal_Efektif && log.Tanggal_Efektif.trim(),
+                      );
+                      const hasDetail = Boolean(
+                        log.Keterangan_Detail && log.Keterangan_Detail.trim(),
+                      );
+
+                      const NodeIcon =
+                        meta.kind === 'RESIGN'
+                          ? UserMinus
+                          : meta.kind === 'AKTIF KEMBALI'
+                            ? UserPlus
+                            : ArrowRightLeft;
+
+                      return (
+                        <li key={`${log.timestamp}-${idx}`} className="relative">
+                          <span
+                            className={`absolute -left-[27px] top-1 flex h-5 w-5 items-center justify-center rounded-full border ${meta.nodeClass}`}
+                          >
+                            <NodeIcon className="h-2.5 w-2.5" />
+                          </span>
+
+                          <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                                >
+                                  {meta.label}
+                                </span>
+                                {hasEfektif && (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 tabular-nums">
+                                    <Calendar className="h-3 w-3 text-slate-400" />
+                                    <span>Efektif: {formatDateDisplay(log.Tanggal_Efektif)}</span>
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                                <span className="font-mono font-medium text-slate-600 tabular-nums">
+                                  {log.timestamp || '-'}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <UserCheck className="h-3 w-3 text-slate-400" />
+                                  <span>Oleh:</span>
+                                  <strong className="font-medium text-slate-800">
+                                    {log.Diubah_Oleh || '-'}
+                                  </strong>
+                                </span>
+                              </div>
+                            </div>
+
+                            {hasDetail && (
+                              <p className="rounded-md border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-700 leading-relaxed">
+                                {log.Keterangan_Detail}
+                              </p>
+                            )}
+
+                            {changes.length > 0 ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {changes.map((c) => (
+                                  <div
+                                    key={c.label}
+                                    className="rounded-md border border-slate-100 bg-slate-50 px-2.5 py-2 text-xs"
+                                  >
+                                    <p className="text-[11px] font-medium text-slate-500">
+                                      {c.label}
+                                    </p>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-medium">
+                                      <span className="text-slate-600 line-through decoration-slate-400">
+                                        {c.oldVal}
+                                      </span>
+                                      <ArrowRight className="h-3 w-3 text-teal-700 shrink-0" />
+                                      <span className="text-teal-800 font-semibold">
+                                        {c.newVal}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              !hasDetail && (
+                                <p className="text-xs text-slate-500">
+                                  Aktivitas tercatat tanpa perubahan kolom penempatan.
+                                </p>
+                              )
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
               </div>
             </section>
           </div>

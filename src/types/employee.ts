@@ -28,11 +28,15 @@ export interface Karyawan {
   BPJS: string;
   Keterangan: string;
   Tanggal_Resign: string;
+  Alasan_Resign: string;
   Url_Foto: string;
   Url_CV: string;
   Url_KTP: string;
   Url_KK: string;
   Url_Ijazah: string;
+  Url_BPJS_TK: string;
+  Url_BPJS_Kesehatan: string;
+  Url_Doc_Resign: string;
   [key: string]: string | number | undefined;
 }
 
@@ -59,6 +63,24 @@ export interface ActivityLog {
   username: string;
   action: string;
   detail: string;
+}
+
+export interface MutasiLog {
+  timestamp: string;
+  NIP: string;
+  Nama: string;
+  Jenis_Aktivitas?: string;
+  Tanggal_Efektif?: string;
+  Keterangan_Detail?: string;
+  Lokasi_Lama: string;
+  Lokasi_Baru: string;
+  CostCenter_Lama: string;
+  CostCenter_Baru: string;
+  Jabatan_Lama: string;
+  Jabatan_Baru: string;
+  Supervisor_Lama: string;
+  Supervisor_Baru: string;
+  Diubah_Oleh: string;
 }
 
 export interface FilePayload {
@@ -88,17 +110,43 @@ export interface KaryawanFormData {
   BPJS: string;
   Keterangan: string;
   Tanggal_Resign: string;
+  Alasan_Resign: string;
   Url_Foto?: string;
   Url_CV?: string;
   Url_KTP?: string;
   Url_KK?: string;
   Url_Ijazah?: string;
+  Url_BPJS_TK?: string;
+  Url_BPJS_Kesehatan?: string;
+  Url_Doc_Resign?: string;
   fileFoto?: FilePayload | null;
   fileCV?: FilePayload | null;
   fileKTP?: FilePayload | null;
   fileKK?: FilePayload | null;
   fileIjazah?: FilePayload | null;
+  fileBPJSTK?: FilePayload | null;
+  fileBPJSKes?: FilePayload | null;
+  fileDocResign?: FilePayload | null;
 }
+
+export type PdfAttachmentKey =
+  | 'Url_CV'
+  | 'Url_KTP'
+  | 'Url_KK'
+  | 'Url_Ijazah'
+  | 'Url_BPJS_TK'
+  | 'Url_BPJS_Kesehatan'
+  | 'Url_Doc_Resign';
+
+export const PDF_ATTACHMENT_OPTIONS: {key: PdfAttachmentKey; label: string}[] = [
+  {key: 'Url_CV', label: 'Curriculum Vitae / CV'},
+  {key: 'Url_KTP', label: 'Kartu Tanda Penduduk / KTP'},
+  {key: 'Url_KK', label: 'Kartu Keluarga / KK'},
+  {key: 'Url_Ijazah', label: 'Ijazah Terakhir'},
+  {key: 'Url_BPJS_TK', label: 'Kartu BPJS Ketenagakerjaan'},
+  {key: 'Url_BPJS_Kesehatan', label: 'Kartu BPJS Kesehatan'},
+  {key: 'Url_Doc_Resign', label: 'Dokumen Pendukung Resign'},
+];
 
 export interface FilterState {
   workLocation: string;
@@ -153,5 +201,13 @@ export const BPJS_OPTIONS = [
   'Ikut Pemerintah',
 ] as const;
 export const KETERANGAN_OPTIONS = ['Aktif', 'Resign'] as const;
+export const RESIGN_PRESET_REASONS = [
+  'Mengundurkan Diri',
+  'Habis Kontrak',
+  'Pemutusan Hubungan Kerja (PHK)',
+  'Indisipliner / Pelanggaran',
+  'Meninggal Dunia',
+] as const;
+export const RESIGN_REASON_OPTIONS = [...RESIGN_PRESET_REASONS, 'Others'] as const;
 export const GENDER_OPTIONS = ['Laki-laki', 'Perempuan'] as const;
 export const EDUCATION_OPTIONS = ['SD', 'SMP', 'SMA/SMK', 'D1', 'D2', 'D3', 'D4/S1', 'S2', 'S3'] as const;

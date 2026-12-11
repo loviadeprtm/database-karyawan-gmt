@@ -214,3 +214,90 @@ export function downloadBase64File(base64: string, mimeType: string, fileName: s
   link.click();
   document.body.removeChild(link);
 }
+
+export type NormalizedMutasiActivity = 'MUTASI' | 'RESIGN' | 'AKTIF KEMBALI';
+
+export function getMutasiActivityMeta(jenis: string | undefined): {
+  kind: NormalizedMutasiActivity;
+  label: string;
+  badgeClass: string;
+  nodeClass: string;
+} {
+  const upper = (jenis || '').trim().toUpperCase();
+  if (upper === 'RESIGN') {
+    return {
+      kind: 'RESIGN',
+      label: 'Karyawan Resign',
+      badgeClass: 'border-red-200 bg-red-50 text-red-800',
+      nodeClass: 'border-red-200 bg-red-50 text-red-700',
+    };
+  }
+  if (upper === 'AKTIF KEMBALI' || upper === 'REJOIN') {
+    return {
+      kind: 'AKTIF KEMBALI',
+      label: 'Aktif Kembali / Rejoin',
+      badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+      nodeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    };
+  }
+  return {
+    kind: 'MUTASI',
+    label: 'Pemindahan / Mutasi',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
+    nodeClass: 'border-amber-200 bg-amber-50 text-amber-700',
+  };
+}
+
+export function getMutasiChanges(log: {
+  Lokasi_Lama?: string;
+  Lokasi_Baru?: string;
+  CostCenter_Lama?: string;
+  CostCenter_Baru?: string;
+  Jabatan_Lama?: string;
+  Jabatan_Baru?: string;
+  Supervisor_Lama?: string;
+  Supervisor_Baru?: string;
+}): {label: string; oldVal: string; newVal: string}[] {
+  const changes: {label: string; oldVal: string; newVal: string}[] = [];
+  if (
+    (log.Lokasi_Lama || '') !== (log.Lokasi_Baru || '') &&
+    (log.Lokasi_Lama || log.Lokasi_Baru)
+  ) {
+    changes.push({
+      label: 'Work Location',
+      oldVal: log.Lokasi_Lama || '-',
+      newVal: log.Lokasi_Baru || '-',
+    });
+  }
+  if (
+    (log.CostCenter_Lama || '') !== (log.CostCenter_Baru || '') &&
+    (log.CostCenter_Lama || log.CostCenter_Baru)
+  ) {
+    changes.push({
+      label: 'Cost Center',
+      oldVal: log.CostCenter_Lama || '-',
+      newVal: log.CostCenter_Baru || '-',
+    });
+  }
+  if (
+    (log.Jabatan_Lama || '') !== (log.Jabatan_Baru || '') &&
+    (log.Jabatan_Lama || log.Jabatan_Baru)
+  ) {
+    changes.push({
+      label: 'Jabatan',
+      oldVal: log.Jabatan_Lama || '-',
+      newVal: log.Jabatan_Baru || '-',
+    });
+  }
+  if (
+    (log.Supervisor_Lama || '') !== (log.Supervisor_Baru || '') &&
+    (log.Supervisor_Lama || log.Supervisor_Baru)
+  ) {
+    changes.push({
+      label: 'Supervisor',
+      oldVal: log.Supervisor_Lama || '-',
+      newVal: log.Supervisor_Baru || '-',
+    });
+  }
+  return changes;
+}

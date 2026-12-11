@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ArrowRightLeft,
   CheckCircle2,
   Database,
   FileDown,
@@ -22,6 +23,7 @@ import {
   OfflineIndicator,
   PWAInstallButton,
 } from './components/CommonUI';
+import {DownloadPdfOptionsModal} from './components/DownloadPdfOptionsModal';
 import {DropdownManagerModal} from './components/DropdownManagerModal';
 import {EmployeeDetailModal} from './components/EmployeeDetailModal';
 import {EmployeeFormModal} from './components/EmployeeFormModal';
@@ -29,12 +31,14 @@ import {EmployeeTable} from './components/EmployeeTable';
 import {FilterBar} from './components/FilterBar';
 import {KPICards} from './components/KPICards';
 import {LoginScreen} from './components/LoginScreen';
+import {MutasiLogsModal} from './components/MutasiLogsModal';
 import {PayrollTaxModal} from './components/PayrollTaxModal';
 import {api} from './services/api';
 import type {
   DropdownOptions,
   FilterState,
   Karyawan,
+  PdfAttachmentKey,
   SortConfig,
   UserSession,
 } from './types/employee';
@@ -114,6 +118,8 @@ export default function App() {
   const [payrollModalOpen, setPayrollModalOpen] = useState(false);
   const [dropdownModalOpen, setDropdownModalOpen] = useState(false);
   const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [mutasiModalOpen, setMutasiModalOpen] = useState(false);
+  const [pdfModalTargets, setPdfModalTargets] = useState<Karyawan[] | null>(null);
 
   // PDF generation progress & Toast
   const [pdfProgress, setPdfProgress] = useState<string | null>(null);
@@ -350,7 +356,7 @@ export default function App() {
     setSearchQuery('');
   };
 
-  const handleDownloadPDF = async (targetList?: Karyawan[]) => {
+  const handleOpenPdfOptions = (targetList?: Karyawan[]) => {
     const listToExport =
       targetList ??
       (selectedRowNums.size > 0
@@ -362,10 +368,18 @@ export default function App() {
       return;
     }
 
+    setPdfModalTargets(listToExport);
+  };
+
+  const handleConfirmDownloadPDF = async (selectedAttachments: PdfAttachmentKey[]) => {
+    const listToExport = pdfModalTargets;
+    if (!listToExport || listToExport.length === 0) return;
+
+    setPdfModalTargets(null);
     setPdfProgress(`Menyiapkan PDF (0/${listToExport.length})...`);
     try {
-      await generateEmployeesPDF(listToExport, (curr, total) => {
-        setPdfProgress(`Menyiapkan PDF (${curr}/${total})...`);
+      await generateEmployeesPDF(listToExport, selectedAttachments, (message) => {
+        setPdfProgress(message);
       });
       showToast('success', `PDF profil berhasil diunduh (${listToExport.length} karyawan).`);
     } catch (err) {
@@ -690,7 +704,7 @@ export default function App() {
               <button
                 type="button"
                 disabled={Boolean(pdfProgress)}
-                onClick={() => handleDownloadPDF()}
+                onClick={() => handleOpenPdfOptions()}
                 className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 {pdfProgress ? (
@@ -730,6 +744,15 @@ export default function App() {
                     ? `Export Master Excel (${selectedRowNums.size})`
                     : 'Export Master Excel'}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMutasiModalOpen(true)}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5 text-teal-700" />
+                <span>Riwayat Mutasi</span>
               </button>
 
               {isSuperAdmin && (
@@ -856,11 +879,12 @@ export default function App() {
       <EmployeeDetailModal
         employee={detailEmployee}
         role={session.role}
+        supervisorAccess={session.supervisorAccess}
         onClose={() => setDetailEmployee(null)}
         onEdit={(emp) =>
           setFormModalState({open: true, mode: 'edit', employee: emp})
         }
-        onDownloadPDF={(emp) => handleDownloadPDF([emp])}
+        onDownloadPDF={(emp) => handleOpenPdfOptions([emp])}
       />
 
       <EmployeeFormModal
@@ -923,6 +947,20 @@ export default function App() {
         open={activityModalOpen}
         role={session.role}
         onClose={() => setActivityModalOpen(false)}
+      />
+
+      <MutasiLogsModal
+        open={mutasiModalOpen}
+        role={session.role}
+        supervisorAccess={session.supervisorAccess}
+        onClose={() => setMutasiModalOpen(false)}
+      />
+
+      <DownloadPdfOptionsModal
+        open={Boolean(pdfModalTargets)}
+        targets={pdfModalTargets || []}
+        onClose={() => setPdfModalTargets(null)}
+        onConfirm={handleConfirmDownloadPDF}
       />
 
       {/* PDF Progress Indicator */}
